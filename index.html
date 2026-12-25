@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b1220">
+<title>Suivi des vols</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"></head><body>
+<div id="map"></div>
+<header><input id="q" type="search" placeholder="Vol, immat, type (ex. AFR, A320)" autocomplete="off"><button id="fb">Filtres</button></header>
+<div id="status" role="status">Chargement…</div>
+<section id="filters" hidden>
+ <label>Altitude mini (ft) <input id="amin" type="number" inputmode="numeric" placeholder="0"></label>
+ <label>Altitude maxi (ft) <input id="amax" type="number" inputmode="numeric" placeholder="50000"></label>
+ <label><input id="ground" type="checkbox"> Avions au sol</label>
+ <label><input id="emg" type="checkbox"> Urgences seulement (7500, 7600, 7700)</label>
+ <label>Adresse du relais <input id="relay" type="url" placeholder="https://…workers.dev"></label>
+</section>
+<aside id="card" hidden><button id="close" aria-label="Fermer">×</button><div id="info"></div></aside>
+<script src="vendor/leaflet.js"></script><script src="app.js"></script></body></html>
