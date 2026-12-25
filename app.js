@@ -5,22 +5,28 @@ const store = {get(k){try{return localStorage.getItem(k)}catch{return null}},set
 const demo = new URLSearchParams(location.search).has('demo');
 const RELAY = 'https://suivi-vols-relais.prepa-vfr-lucas.workers.dev';
 
-const map = L.map('map', {zoomControl:false, worldCopyJump:true}).setView([48.99, 1.94], 8);
+const map = L.map('map', {maxZoom:18, zoomControl:false, worldCopyJump:true}).setView([48.99, 1.94], 8);
 const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services';
 const E = 'Fond © Esri et ses fournisseurs';
 const STYLES = {
-  clair: {nom:'Clair', layers:['World_Street_Map'], attr:E},
-  epure: {nom:'Épuré', layers:['Canvas/World_Light_Gray_Base','Canvas/World_Light_Gray_Reference'], attr:E, max:16},
+  clair: {nom:'Clair', vector:true, light:true, attr:'© OpenStreetMap · OpenMapTiles · OpenFreeMap'},
+  epure: {nom:'Épuré', light:true, layers:['Canvas/World_Light_Gray_Base','Canvas/World_Light_Gray_Reference'], attr:E, max:16},
   nuit: {nom:'Nuit', layers:['Canvas/World_Dark_Gray_Base','Canvas/World_Dark_Gray_Reference'], attr:E, max:16},
   satellite: {nom:'Satellite', layers:['World_Imagery','Reference/World_Boundaries_and_Places'], attr:E},
-  relief: {nom:'Relief', layers:['World_Topo_Map'], attr:E}
+  relief: {nom:'Relief', light:true, layers:['World_Topo_Map'], attr:E}
 };
 let tiles;
 function setStyle(id) {
   if (!STYLES[id]) id = 'clair';
   const s = STYLES[id];
   if (tiles) tiles.remove();
-  tiles = L.layerGroup(s.layers.map(n => L.tileLayer(`${esri}/${n}/MapServer/tile/{z}/{y}/{x}`, {maxZoom:18, maxNativeZoom:s.max || 18, attribution:`${s.attr} · ADSB.lol (ODbL)`}))).addTo(map);
+  const attr = `${s.attr} · ADSB.lol (ODbL)`;
+  const raster = names => L.layerGroup(names.map(n => L.tileLayer(`${esri}/${n}/MapServer/tile/{z}/{y}/{x}`, {maxZoom:18, maxNativeZoom:s.max || 18, attribution:attr})));
+  if (s.vector) {
+    try { tiles = L.maplibreGL({style:PLAN_STYLE, attribution:attr}).addTo(map); }
+    catch (e) { console.warn(e); tiles = raster(['World_Street_Map']).addTo(map); } // appareil sans WebGL
+  } else tiles = raster(s.layers).addTo(map);
+  document.body.classList.toggle('light', !!s.light);
   for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.id === id);
   store.set('carte', id);
 }

@@ -15,3 +15,16 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0}dt{co
 #styles{position:fixed;z-index:1001;top:calc(100px + env(safe-area-inset-top));left:8px;display:grid;gap:8px;width:180px}
 #styles[hidden]{display:none}
 #styles button[aria-pressed="true"]{background:#1f6feb;border-color:#1f6feb}
+/* Habillage clair : panneaux blancs translucides */
+.light{color:#1c1c1e;background:#f6f4ee}
+.light #map{background:#f6f4ee}
+.light input,.light button,.light #status,.light #filters,.light #card{background:rgba(255,255,255,.82);border-color:rgba(0,0,0,.06);color:#1c1c1e;
+  -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.light header input,.light header button{border-radius:14px}
+.light header button{color:#007aff;font-weight:600}
+.light #card,.light #filters{border-radius:20px}
+.light #filters input{box-shadow:none;background:#f0f0f3}
+.light dt{color:#8e8e93}
+.light #styles button[aria-pressed="true"]{background:#007aff;color:#fff}
+.light .plane{color:#1d3f8f;text-shadow:0 0 2px #fff,0 0 2px #fff,0 1px 3px rgba(0,0,0,.35)}
+.light .plane.sel{color:#007aff}.light .plane.emg{color:#e0245e}
