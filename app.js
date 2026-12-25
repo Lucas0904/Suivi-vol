@@ -24,7 +24,7 @@ function setStyle(id) {
   const raster = names => L.layerGroup(names.map(n => L.tileLayer(`${esri}/${n}/MapServer/tile/{z}/{y}/{x}`, {maxZoom:18, maxNativeZoom:s.max || 18, attribution:attr})));
   if (s.vector) {
     try { tiles = L.maplibreGL({style:PLAN_STYLE, attribution:attr}).addTo(map); }
-    catch (e) { console.warn(e); tiles = raster(['World_Street_Map']).addTo(map); } // appareil sans WebGL
+    catch (e) { console.warn(e); s.attr = E; s.layers = ['World_Street_Map']; s.vector = false; setStyle(id); return; } // appareil sans WebGL
   } else tiles = raster(s.layers).addTo(map);
   document.body.classList.toggle('light', !!s.light);
   for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.id === id);
@@ -192,7 +192,9 @@ function card() {
 $('follow').onclick = () => { follow = !follow; card(); };
 $('fav').onclick = () => { favs.has(selected) ? favs.delete(selected) : favs.add(selected); store.set('favoris', JSON.stringify([...favs])); card(); };
 $('share').onclick = async () => {
-  const url = `${location.origin}${location.pathname}?hex=${selected}`;
+  const a = seen.get(selected)?.a;
+  const c = a ? `&c=${a.lat.toFixed(3)},${a.lon.toFixed(3)},8` : '';
+  const url = `${location.origin}${location.pathname}?hex=${selected}${c}`;
   try { navigator.share ? await navigator.share({url}) : await navigator.clipboard.writeText(url); } catch {}
 };
 
@@ -216,9 +218,17 @@ $('relay').value = store.get('relay') || '';
 $('relay').onchange = () => { store.set('relay', $('relay').value.trim()); load(); };
 map.on('moveend', () => { render(); load(); });
 map.on('dragstart', () => { follow = false; });
-const shared = new URLSearchParams(location.search).get('hex');
+// lien partage : ?hex=xxxxxx&c=lat,lon,zoom
+const q = new URLSearchParams(location.search);
+const centre = (q.get('c') || '').split(',').map(Number);
+if (centre.length === 3 && centre.every(Number.isFinite)) map.setView([centre[0], centre[1]], centre[2]);
+const shared = q.get('hex');
 if (shared && /^~?[0-9a-f]{6}$/i.test(shared)) {
-  getJSON(`${(store.get('relay') || RELAY)}/v2/hex/${shared}`).then(d => { const a = d?.ac?.[0]; if (a?.lat) { seen.set(a.hex, {a, t:Date.now()}); planes = [a]; map.setView([a.lat,a.lon], 8); select(a.hex); } });
+  let essais = 0;
+  const attente = setInterval(() => {
+    if (seen.has(shared)) { clearInterval(attente); select(shared); }
+    else if (++essais > 30) clearInterval(attente);
+  }, 1000);
 }
 document.addEventListener('visibilitychange', load);
 setInterval(load, demo ? 1000 : 3000);
