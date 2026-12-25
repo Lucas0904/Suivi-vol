@@ -13,22 +13,23 @@ const STYLES = {
   epure: {nom:'Épuré', light:true, layers:['Canvas/World_Light_Gray_Base','Canvas/World_Light_Gray_Reference'], attr:E, max:16},
   nuit: {nom:'Nuit', layers:['Canvas/World_Dark_Gray_Base','Canvas/World_Dark_Gray_Reference'], attr:E, max:16},
   satellite: {nom:'Satellite', layers:['World_Imagery','Reference/World_Boundaries_and_Places'], attr:E},
-  relief: {nom:'Relief', light:true, layers:['World_Topo_Map'], attr:E}
+  terrain: {nom:'Terrain', light:true, url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', attr:'© OpenStreetMap · SRTM · OpenTopoMap (CC-BY-SA)', max:17}
 };
 let tiles;
 function setStyle(id) {
-  if (!STYLES[id]) id = 'clair';
+  if (!STYLES[id]) id = 'terrain';
   const s = STYLES[id];
   if (tiles) tiles.remove();
   const attr = `${s.attr} · ADSB.lol (ODbL)`;
   const raster = names => L.layerGroup(names.map(n => L.tileLayer(`${esri}/${n}/MapServer/tile/{z}/{y}/{x}`, {maxZoom:18, maxNativeZoom:s.max || 18, attribution:attr})));
-  if (s.vector) {
+  if (s.url) tiles = L.tileLayer(s.url, {maxZoom:18, maxNativeZoom:s.max, attribution:attr}).addTo(map);
+  else if (s.vector) {
     try { tiles = L.maplibreGL({style:PLAN_STYLE, attribution:attr}).addTo(map); }
     catch (e) { console.warn(e); s.attr = E; s.layers = ['World_Street_Map']; s.vector = false; setStyle(id); return; } // appareil sans WebGL
   } else tiles = raster(s.layers).addTo(map);
   document.body.classList.toggle('light', !!s.light);
   for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.id === id);
-  store.set('carte', id);
+  store.set('fond', id);
 }
 for (const [id,s] of Object.entries(STYLES)) {
   const b = document.createElement('button');
@@ -36,7 +37,7 @@ for (const [id,s] of Object.entries(STYLES)) {
   b.onclick = () => { setStyle(id); $('styles').hidden = true; };
   $('styles').append(b);
 }
-setStyle(new URLSearchParams(location.search).get('carte') || store.get('carte'));
+setStyle(new URLSearchParams(location.search).get('carte') || store.get('fond'));
 $('cb').onclick = () => { $('styles').hidden = !$('styles').hidden; $('filters').hidden = true; };
 
 let planes = [], selected = null, busy = false;
@@ -128,7 +129,11 @@ function visible(a) {
 
 function icon(a) {
   const cls = `plane${a.hex===selected?' sel':''}${EMG.includes(a.squawk)?' emg':''}`;
-  return L.divIcon({className:'', iconSize:[28,28], html:`<div class="${cls}${map.getZoom() < 6 ? ' small' : ''}" style="transform:rotate(${(+a.track||0)-90}deg)">✈&#xFE0E;</div>`});
+  const [base, path] = FORMES[forme(a)], z = map.getZoom();
+  const px = Math.round(base * (z < 6 ? .6 : 1));
+  const nom = (a.flight || a.r || '').trim();
+  const lbl = nom && $('labels').checked && (z >= 7 || a.hex === selected) ? `<span class="lbl">${esc(nom)}</span>` : '';
+  return L.divIcon({className:'', iconSize:[px,px], html:`<div class="${cls}" style="width:${px}px;height:${px}px;transform:rotate(${+a.track||0}deg)"><svg viewBox="0 0 32 32">${path}</svg></div>${lbl}`});
 }
 
 function render(msg) {
@@ -148,7 +153,41 @@ function render(msg) {
 }
 
 const extras = new Map(); // photo et trajet, demandés une seule fois par avion
-let follow = false, trail = null, cardHex = null;
+let follow = false, cardHex = null;
+const trace = L.layerGroup().addTo(map);
+
+// Arc de grand cercle entre deux points [lat, lon].
+function arc(p, q, n = 60) {
+  const R = Math.PI / 180, v = ([la, lo]) => [Math.cos(la*R)*Math.cos(lo*R), Math.cos(la*R)*Math.sin(lo*R), Math.sin(la*R)];
+  const a = v(p), b = v(q), w = Math.acos(Math.min(1, a[0]*b[0] + a[1]*b[1] + a[2]*b[2])), out = [];
+  if (!w) return [p, q];
+  let prev = p[1];
+  for (let i = 0; i <= n; i++) {
+    const k = Math.sin((1-i/n)*w)/Math.sin(w), l = Math.sin(i/n*w)/Math.sin(w), [x,y,z] = a.map((c,j) => k*c + l*b[j]);
+    let lon = Math.atan2(y, x)/R;
+    while (lon - prev > 180) lon -= 360;
+    while (lon - prev < -180) lon += 360;
+    prev = lon;
+    out.push([Math.atan2(z, Math.hypot(x,y))/R, lon]);
+  }
+  return out;
+}
+
+// Pointillés : liaison directe avec le départ et l'arrivée ; trait plein : positions reçues.
+function dessine(a, o, d) {
+  trace.clearLayers();
+  const vu = trails.get(a.hex) || [], ici = [a.lat, a.lon];
+  const apt = p => Number.isFinite(p?.latitude) && Number.isFinite(p?.longitude) ? [p.latitude, p.longitude] : null;
+  const dep = apt(o), arr = apt(d);
+  const plausible = dep && arr && map.distance(dep, ici) + map.distance(ici, arr) < 1.3 * map.distance(dep, arr) + 200000;
+  if (plausible) {
+    L.polyline(arc(dep, vu[0] || ici), {color:'#007aff', weight:3, dashArray:'8 8'}).addTo(trace);
+    L.polyline(arc(ici, arr), {color:'#8e8e93', weight:2, dashArray:'3 8'}).addTo(trace);
+    for (const p of [dep, arr]) L.circleMarker(p, {radius:6, color:'#fff', weight:2, fillColor:'#1d3f8f', fillOpacity:1}).addTo(trace);
+  }
+  if (vu.length > 1) L.polyline(vu, {color:'#007aff', weight:3}).addTo(trace);
+  return plausible;
+}
 const favs = new Set(JSON.parse(store.get('favoris') || '[]'));
 
 async function getJSON(url) {
@@ -172,19 +211,18 @@ function select(hex) {
 function card() {
   const a = planes.find(p => p.hex === selected);
   $('card').hidden = !a;
-  if (trail) { trail.remove(); trail = null; }
-  if (!a) { cardHex = null; return; }
-  if ((trails.get(a.hex) || []).length > 1) trail = L.polyline(trails.get(a.hex), {color:'#007aff', weight:3}).addTo(map);
+  if (!a) { cardHex = null; trace.clearLayers(); return; }
   if (follow) map.panTo([a.lat,a.lon]);
   const n = (v,u) => Number.isFinite(v) ? `${Math.round(v).toLocaleString('fr-FR')} ${u}` : null;
   const x = extras.get(a.hex) || {}, o = x.route?.origin, d = x.route?.destination;
+  const liaison = dessine(a, o, d);
   const apt = p => `<b>${esc(p.iata_code || p.icao_code || '?')}</b><small>${esc(p.municipality || p.name || '')}</small>`;
   const src = x.photo?.thumbnail_large?.src, link = x.photo?.link;
   const photo = src?.startsWith('https://') && link?.startsWith('https://')
     ? `<a href="${esc(link)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="Photo de l’avion"></a><small>© ${esc(x.photo.photographer)} · Planespotters.net</small>` : '';
   const rows = [['Immatriculation',a.r],['Type',a.desc||a.t],['Compagnie',x.route?.airline?.name],['Altitude',a.alt_baro==='ground'?'au sol':n(a.alt_baro,'ft')],
     ['Vitesse sol',n(a.gs,'kt')],['Route suivie',n(a.track,'°')],['Vario',n(a.baro_rate,'ft/min')],['Transpondeur',a.squawk],['Code OACI 24 bits',a.hex]];
-  $('info').innerHTML = `<b>${esc((a.flight||a.r||a.hex).trim())}</b>${o && d ? `<div class="route">${apt(o)}<span>→</span>${apt(d)}</div><small>Trajet habituel de ce numéro de vol, à vérifier</small>` : ''}${photo}<dl>${rows.filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  $('info').innerHTML = `<b>${esc((a.flight||a.r||a.hex).trim())}</b>${o && d ? `<div class="route">${apt(o)}<span>→</span>${apt(d)}</div><small>Trajet habituel de ce numéro de vol, à vérifier</small>` : ''}${liaison ? '<small>Pointillés : ligne directe depuis le départ, pas le chemin réellement suivi</small>' : ''}${photo}<dl>${rows.filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
   $('follow').textContent = follow ? 'Ne plus suivre' : 'Suivre';
   $('fav').textContent = favs.has(a.hex) ? '★ Favori' : '☆ Favori';
 }
@@ -212,7 +250,7 @@ checkUpdate();
 
 $('fb').onclick = () => { $('filters').hidden = !$('filters').hidden; $('styles').hidden = true; };
 $('close').onclick = () => { selected = null; follow = false; render(); };
-for (const id of ['q','amin','amax','ground','emg']) $(id).addEventListener('input', () => render());
+for (const id of ['q','amin','amax','ground','emg','labels']) $(id).addEventListener('input', () => render());
 $('relay').value = store.get('relay') || '';
 $('relay').onchange = () => { store.set('relay', $('relay').value.trim()); load(); };
 map.on('moveend', () => { render(); load(); });

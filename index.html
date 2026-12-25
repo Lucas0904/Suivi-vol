@@ -3,13 +3,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b1220">
 <title>Suivi des vols</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="style.css?v=12"></head><body>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="style.css?v=13"></head><body>
 <div id="map"></div>
 <header><input id="q" type="search" placeholder="Vol, immat, type (ex. AFR, A320)" autocomplete="off"><button id="fb">Filtres</button><button id="cb">Carte</button></header>
 <div id="status" role="status">Chargement…</div>
 <section id="filters" hidden>
  <label>Altitude mini (ft) <input id="amin" type="number" inputmode="numeric" placeholder="0"></label>
  <label>Altitude maxi (ft) <input id="amax" type="number" inputmode="numeric" placeholder="50000"></label>
+ <label><input id="labels" type="checkbox" checked> Étiquettes (numéro de vol)</label>
  <label><input id="ground" type="checkbox"> Avions au sol</label>
  <label><input id="emg" type="checkbox"> Urgences seulement (7500, 7600, 7700)</label>
  <label>Adresse du relais <input id="relay" type="url" placeholder="https://…workers.dev"></label>
@@ -18,4 +19,4 @@
 <aside id="card" hidden><button id="close" aria-label="Fermer">×</button><div id="info"></div><div class="actions"><button id="follow">Suivre</button><button id="fav">☆ Favori</button><button id="share">Partager</button></div></aside>
 <nav id="bar" aria-label="Raccourcis"><button id="above">✈&#xFE0E; Au-dessus de moi</button><button id="me">◎ Ma position</button><button id="favb">★ Favoris</button></nav>
 <section id="favlist" hidden></section>
-<script src="vendor/leaflet.js"></script><script src="vendor/maplibre-gl.js"></script><script src="vendor/leaflet-maplibre-gl.js"></script><script src="plan.js?v=12"></script><script src="app.js?v=12"></script></body></html>
+<script src="vendor/leaflet.js"></script><script src="vendor/maplibre-gl.js"></script><script src="vendor/leaflet-maplibre-gl.js"></script><script src="avions.js?v=13"></script><script src="plan.js?v=13"></script><script src="app.js?v=13"></script></body></html>
