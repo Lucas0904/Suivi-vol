@@ -34,3 +34,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0}dt{co
 #card small{display:block;font-size:12px;opacity:.65}
 .route{display:flex;align-items:center;gap:16px;margin-top:8px;font-size:20px}
 .actions{display:flex;gap:8px;margin-top:10px}.actions button{flex:1}
+#bar{position:fixed;z-index:1000;left:8px;right:8px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:0 auto}
+#bar button{flex:1;font-size:14px;font-weight:600;white-space:nowrap;padding:12px 6px;border-radius:14px}
+#favlist{position:fixed;z-index:1001;left:8px;right:8px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:420px;max-height:45vh;overflow:auto;margin:0 auto;padding:10px;border-radius:20px;display:grid;gap:8px;background:#111b30f2;border:1px solid #31405f}
+#favlist[hidden]{display:none}
+.light #bar button,.light #favlist{background:rgba(255,255,255,.92);border-color:rgba(0,0,0,.06);color:#1c1c1e;box-shadow:0 4px 18px rgba(0,0,0,.14)}
+.light #bar button{color:#007aff}
+body:has(#card:not([hidden])) #bar{display:none}
+@media (max-width:600px){#bar{bottom:calc(46px + env(safe-area-inset-bottom))}#favlist{bottom:calc(104px + env(safe-area-inset-bottom))}}

@@ -47,7 +47,6 @@ const EMG = ['7500','7600','7700'];
 function sources(lat, lon, r) {
   const list = [], relay = (store.get('relay') || RELAY).replace(/\/+$/, '');
   if (relay) list.push({name:'relais', url:`${relay}/v2/point/${lat}/${lon}/${r}`});
-  list.push({name:'airplanes.live', url:`https://api.airplanes.live/v2/point/${lat}/${lon}/${r}`});
   return list;
 }
 
@@ -218,6 +217,54 @@ $('relay').value = store.get('relay') || '';
 $('relay').onchange = () => { store.set('relay', $('relay').value.trim()); load(); };
 map.on('moveend', () => { render(); load(); });
 map.on('dragstart', () => { follow = false; });
+// ma position, avion le plus proche, favoris
+let moi, moiPoint;
+const favNoms = JSON.parse(store.get('favnoms') || '{}');
+const dire = msg => { $('status').textContent = msg; };
+function position() {
+  return new Promise((ok, non) => navigator.geolocation
+    ? navigator.geolocation.getCurrentPosition(p => {
+        moi = L.latLng(p.coords.latitude, p.coords.longitude);
+        if (moiPoint) moiPoint.setLatLng(moi);
+        else moiPoint = L.circleMarker(moi, {radius:8, color:'#fff', weight:3, fillColor:'#007aff', fillOpacity:1}).addTo(map);
+        ok(moi);
+      }, non, {enableHighAccuracy:true, timeout:10000})
+    : non());
+}
+const refus = () => dire('Position indisponible : autorise la localisation');
+$('me').onclick = () => position().then(p => map.setView(p, 9)).catch(refus);
+$('above').onclick = () => {
+  dire('Recherche autour de toi…');
+  position().then(p => {
+    map.setView(p, 9);
+    setTimeout(() => {
+      let best, d = Infinity;
+      for (const {a} of seen.values()) {
+        if (a.alt_baro === 'ground') continue;
+        const x = map.distance(p, [a.lat, a.lon]);
+        if (x < d) { best = a; d = x; }
+      }
+      if (!best) return dire('Aucun avion en vol trouvé près de toi');
+      select(best.hex);
+      dire(`Le plus proche : ${(best.flight || best.r || best.hex).trim()} à ${Math.round(d / 1000)} km`);
+    }, 3500);
+  }).catch(refus);
+};
+function favoris() {
+  const box = $('favlist');
+  box.textContent = favs.size ? '' : 'Aucun favori. Touche un avion, puis « ☆ Favori ».';
+  for (const hex of favs) {
+    const a = seen.get(hex)?.a, b = document.createElement('button');
+    if (a) { favNoms[hex] = (a.flight || a.r || hex).trim(); store.set('favnoms', JSON.stringify(favNoms)); }
+    b.textContent = `${favNoms[hex] || hex} · ${a ? 'visible' : 'pas visible ici'}`;
+    b.disabled = !a;
+    b.onclick = () => { box.hidden = true; map.setView([a.lat, a.lon], 8); select(hex); };
+    box.append(b);
+  }
+}
+$('favb').onclick = () => { $('favlist').hidden = !$('favlist').hidden; favoris(); };
+map.on('click', () => { $('favlist').hidden = true; });
+
 // lien partage : ?hex=xxxxxx&c=lat,lon,zoom
 const q = new URLSearchParams(location.search);
 const centre = (q.get('c') || '').split(',').map(Number);
