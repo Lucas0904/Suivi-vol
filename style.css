@@ -12,3 +12,6 @@ input,button{font:inherit;border-radius:10px;border:1px solid #31405f;background
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0}dt{color:#8fa0c4}dd{margin:0}
 .plane{color:#ffd24a;font-size:22px;line-height:24px;text-align:center;text-shadow:0 0 3px #000}
 .plane.sel{color:#52d1ff;font-size:28px}.plane.emg{color:#ff5a5a}
+#styles{position:fixed;z-index:1001;top:calc(100px + env(safe-area-inset-top));left:8px;display:grid;gap:8px;width:180px}
+#styles[hidden]{display:none}
+#styles button[aria-pressed="true"]{background:#1f6feb;border-color:#1f6feb}

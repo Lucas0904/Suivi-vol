@@ -6,7 +6,32 @@ const demo = new URLSearchParams(location.search).has('demo');
 const RELAY = 'https://suivi-vols-relais.prepa-vfr-lucas.workers.dev';
 
 const map = L.map('map', {zoomControl:false, worldCopyJump:true}).setView([48.99, 1.94], 8);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, attribution:'© OpenStreetMap · données ADS-B : ADSB.lol (ODbL), airplanes.live'}).addTo(map);
+const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services';
+const carto = v => ({url:`https://{s}.basemaps.cartocdn.com/rastertiles/${v}/{z}/{x}/{y}{r}.png`, attr:'© OpenStreetMap © CARTO'});
+const STYLES = {
+  clair: {nom:'Clair', ...carto('voyager')},
+  epure: {nom:'Épuré', ...carto('light_all')},
+  nuit: {nom:'Nuit', ...carto('dark_all')},
+  satellite: {nom:'Satellite', url:`${esri}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, attr:'Imagerie © Esri, Maxar, Earthstar Geographics'},
+  relief: {nom:'Relief', url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', attr:'© OpenStreetMap, SRTM · © OpenTopoMap (CC-BY-SA)', max:17}
+};
+let tiles;
+function setStyle(id) {
+  if (!STYLES[id]) id = 'clair';
+  const s = STYLES[id];
+  if (tiles) tiles.remove();
+  tiles = L.tileLayer(s.url, {maxZoom:18, maxNativeZoom:s.max || 18, attribution:`${s.attr} · ADSB.lol (ODbL)`}).addTo(map);
+  for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.id === id);
+  store.set('carte', id);
+}
+for (const [id,s] of Object.entries(STYLES)) {
+  const b = document.createElement('button');
+  b.textContent = s.nom; b.dataset.id = id;
+  b.onclick = () => { setStyle(id); $('styles').hidden = true; };
+  $('styles').append(b);
+}
+setStyle(new URLSearchParams(location.search).get('carte') || store.get('carte'));
+$('cb').onclick = () => { $('styles').hidden = !$('styles').hidden; $('filters').hidden = true; };
 
 let planes = [], selected = null, busy = false, last = 0;
 const markers = new Map();
@@ -89,7 +114,7 @@ function card() {
   $('info').innerHTML = `<b>${esc((a.flight||a.r||a.hex).trim())}</b><dl>${rows.filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
 }
 
-$('fb').onclick = () => $('filters').hidden = !$('filters').hidden;
+$('fb').onclick = () => { $('filters').hidden = !$('filters').hidden; $('styles').hidden = true; };
 $('close').onclick = () => { selected = null; render(); };
 for (const id of ['q','amin','amax','ground','emg']) $(id).addEventListener('input', () => render());
 $('relay').value = store.get('relay') || '';
