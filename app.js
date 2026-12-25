@@ -22,7 +22,7 @@ function setStyle(id) {
   if (tiles) tiles.remove();
   const attr = `${s.attr} · ADSB.lol (ODbL)`;
   const raster = names => L.layerGroup(names.map(n => L.tileLayer(`${esri}/${n}/MapServer/tile/{z}/{y}/{x}`, {maxZoom:18, maxNativeZoom:s.max || 18, attribution:attr})));
-  if (s.url) tiles = L.tileLayer(s.url, {maxZoom:18, maxNativeZoom:s.max, attribution:attr}).addTo(map);
+  if (s.url) tiles = L.tileLayer(s.url, {className:'doux', maxZoom:18, maxNativeZoom:s.max, attribution:attr}).addTo(map);
   else if (s.vector) {
     try { tiles = L.maplibreGL({style:PLAN_STYLE, attribution:attr}).addTo(map); }
     catch (e) { console.warn(e); s.attr = E; s.layers = ['World_Street_Map']; s.vector = false; setStyle(id); return; } // appareil sans WebGL
@@ -132,7 +132,7 @@ function icon(a) {
   const [base, path] = FORMES[forme(a)], z = map.getZoom();
   const px = Math.round(base * (z < 6 ? .6 : 1));
   const nom = (a.flight || a.r || '').trim();
-  const lbl = nom && $('labels').checked && (z >= 7 || a.hex === selected) ? `<span class="lbl">${esc(nom)}</span>` : '';
+  const lbl = nom && $('labels').checked && (z >= 8 || a.hex === selected) ? `<span class="lbl">${esc(nom)}</span>` : '';
   return L.divIcon({className:'', iconSize:[px,px], html:`<div class="${cls}" style="width:${px}px;height:${px}px;transform:rotate(${+a.track||0}deg)"><svg viewBox="0 0 32 32">${path}</svg></div>${lbl}`});
 }
 

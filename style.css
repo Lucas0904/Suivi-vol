@@ -41,7 +41,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0}dt{co
 .light #bar button,.light #favlist{background:rgba(255,255,255,.92);border-color:rgba(0,0,0,.06);color:#1c1c1e;box-shadow:0 4px 18px rgba(0,0,0,.14)}
 .light #bar button{color:#007aff}
 body:has(#card:not([hidden])) #bar{display:none}
-@media (max-width:600px){#bar{bottom:calc(46px + env(safe-area-inset-bottom))}#favlist{bottom:calc(104px + env(safe-area-inset-bottom))}}
+@media (max-width:700px){#bar{bottom:calc(46px + env(safe-area-inset-bottom))}#favlist{bottom:calc(104px + env(safe-area-inset-bottom))}}
 .plane svg{display:block;width:100%;height:100%;fill:currentColor;filter:drop-shadow(0 0 1px #000)}
 .light .plane svg{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 .lbl{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 11px/15px system-ui,sans-serif;background:rgba(255,255,255,.9);color:#1c1c1e;padding:0 4px;border-radius:5px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.doux{filter:saturate(.5) brightness(1.1)}
