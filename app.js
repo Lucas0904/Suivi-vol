@@ -176,12 +176,13 @@ function arc(p, q, n = 60) {
 // Pointillés : liaison directe avec le départ et l'arrivée ; trait plein : positions reçues.
 function dessine(a, o, d) {
   trace.clearLayers();
-  const vu = trails.get(a.hex) || [], ici = [a.lat, a.lon];
+  const complet = traces.get(a.hex);
+  const vu = complet?.points ? [...complet.points, ...(trails.get(a.hex) || []).slice(complet.n)] : trails.get(a.hex) || [], ici = [a.lat, a.lon];
   const apt = p => Number.isFinite(p?.latitude) && Number.isFinite(p?.longitude) ? [p.latitude, p.longitude] : null;
   const dep = apt(o), arr = apt(d);
   const plausible = dep && arr && map.distance(dep, ici) + map.distance(ici, arr) < 1.3 * map.distance(dep, arr) + 200000;
   if (plausible) {
-    L.polyline(arc(dep, vu[0] || ici), {color:'#007aff', weight:3, dashArray:'8 8'}).addTo(trace);
+    if (!complet?.points) L.polyline(arc(dep, vu[0] || ici), {color:'#007aff', weight:3, dashArray:'8 8'}).addTo(trace);
     L.polyline(arc(ici, arr), {color:'#8e8e93', weight:2, dashArray:'3 8'}).addTo(trace);
     for (const p of [dep, arr]) L.circleMarker(p, {radius:6, color:'#fff', weight:2, fillColor:'#1d3f8f', fillOpacity:1}).addTo(trace);
   }
@@ -201,11 +202,21 @@ async function enrich(a) {
   if (cs) getJSON(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(cs)}`).then(d => { x.route = d?.response?.flightroute; card(); });
 }
 
+// Trace depuis le décollage, demandée au relais quand on ouvre un avion.
+const traces = new Map();
+async function chargeTrace(hex) {
+  if (demo || Date.now() - (traces.get(hex)?.t || 0) < 60000) return;
+  const x = {t:Date.now(), n:Math.max(0, (trails.get(hex)?.length || 0) - 1), points:traces.get(hex)?.points};
+  traces.set(hex, x);
+  const d = await getJSON(`${(store.get('relay') || RELAY).replace(/\/+$/, '')}/trace/${hex}`);
+  if (d?.points?.length > 1) { x.points = d.points; card(); }
+}
+
 function select(hex) {
   selected = hex; follow = false;
   render();
   const a = planes.find(p => p.hex === hex);
-  if (a) enrich(a);
+  if (a) { enrich(a); chargeTrace(a.hex); }
 }
 
 function card() {
@@ -222,7 +233,7 @@ function card() {
     ? `<a href="${esc(link)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="Photo de l’avion"></a><small>© ${esc(x.photo.photographer)} · Planespotters.net</small>` : '';
   const rows = [['Immatriculation',a.r],['Type',a.desc||a.t],['Compagnie',x.route?.airline?.name],['Altitude',a.alt_baro==='ground'?'au sol':n(a.alt_baro,'ft')],
     ['Vitesse sol',n(a.gs,'kt')],['Route suivie',n(a.track,'°')],['Vario',n(a.baro_rate,'ft/min')],['Transpondeur',a.squawk],['Code OACI 24 bits',a.hex]];
-  $('info').innerHTML = `<b>${esc((a.flight||a.r||a.hex).trim())}</b>${o && d ? `<div class="route">${apt(o)}<span>→</span>${apt(d)}</div><small>Trajet habituel de ce numéro de vol, à vérifier</small>` : ''}${liaison ? '<small>Pointillés : ligne directe depuis le départ, pas le chemin réellement suivi</small>' : ''}${photo}<dl>${rows.filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  $('info').innerHTML = `<b>${esc((a.flight||a.r||a.hex).trim())}</b>${o && d ? `<div class="route">${apt(o)}<span>→</span>${apt(d)}</div><small>Trajet habituel de ce numéro de vol, à vérifier</small>` : ''}${traces.get(a.hex)?.points ? '<small>Trace depuis le décollage : FlyItalyADSB (CC BY-SA 4.0)</small>' : liaison ? '<small>Pointillés : ligne directe depuis le départ, pas le chemin réellement suivi</small>' : ''}${photo}<dl>${rows.filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
   $('follow').textContent = follow ? 'Ne plus suivre' : 'Suivre';
   $('fav').textContent = favs.has(a.hex) ? '★ Favori' : '☆ Favori';
 }
