@@ -8,7 +8,7 @@ const PLAN_STYLE = (() => {
   const line = (id, classes, color, width, minzoom = 0) => ({id, type:'line', ...src, 'source-layer':'transportation', minzoom,
     filter:is('class', ...classes), layout:{'line-cap':'round', 'line-join':'round'}, paint:{'line-color':color, 'line-width':width}});
   const name = ['coalesce', ['get','name:fr'], ['get','name:latin'], ['get','name']];
-  const place = (id, classes, size, color, minzoom, maxzoom, font = 'Noto Sans Regular') => ({id, type:'symbol', ...src, 'source-layer':'place', minzoom, maxzoom,
+  const place = (id, classes, size, color, minzoom, maxzoom, font = 'Noto Sans Regular') => ({id, type:'symbol', ...src, 'source-layer':'place', minzoom, ...(maxzoom && {maxzoom}),
     filter:is('class', ...classes),
     layout:{'text-field':name, 'text-font':[font], 'text-size':size, 'text-padding':8, 'symbol-sort-key':['get','rank']},
     paint:{'text-color':color, 'text-halo-color':'rgba(255,255,255,.9)', 'text-halo-width':1.4}});
