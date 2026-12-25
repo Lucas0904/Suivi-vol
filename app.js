@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const store = {get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const demo = new URLSearchParams(location.search).has('demo');
+const RELAY = 'https://suivi-vols-relais.prepa-vfr-lucas.workers.dev';
 
 const map = L.map('map', {zoomControl:false, worldCopyJump:true}).setView([48.99, 1.94], 8);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, attribution:'© OpenStreetMap · données ADS-B : ADSB.lol (ODbL), airplanes.live'}).addTo(map);
@@ -13,7 +14,7 @@ const EMG = ['7500','7600','7700'];
 
 // Sources essayées dans l'ordre : relais perso, puis airplanes.live en direct.
 function sources(lat, lon, r) {
-  const list = [], relay = (store.get('relay') || '').replace(/\/+$/, '');
+  const list = [], relay = (store.get('relay') || RELAY).replace(/\/+$/, '');
   if (relay) list.push({name:'relais', url:`${relay}/v2/point/${lat}/${lon}/${r}`});
   list.push({name:'airplanes.live', url:`https://api.airplanes.live/v2/point/${lat}/${lon}/${r}`});
   return list;
