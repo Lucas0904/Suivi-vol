@@ -7,20 +7,20 @@ const RELAY = 'https://suivi-vols-relais.prepa-vfr-lucas.workers.dev';
 
 const map = L.map('map', {zoomControl:false, worldCopyJump:true}).setView([48.99, 1.94], 8);
 const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services';
-const carto = v => ({url:`https://{s}.basemaps.cartocdn.com/rastertiles/${v}/{z}/{x}/{y}{r}.png`, attr:'© OpenStreetMap © CARTO'});
+const E = 'Fond © Esri et ses fournisseurs';
 const STYLES = {
-  clair: {nom:'Clair', ...carto('voyager')},
-  epure: {nom:'Épuré', ...carto('light_all')},
-  nuit: {nom:'Nuit', ...carto('dark_all')},
-  satellite: {nom:'Satellite', url:`${esri}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, attr:'Imagerie © Esri, Maxar, Earthstar Geographics'},
-  relief: {nom:'Relief', url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', attr:'© OpenStreetMap, SRTM · © OpenTopoMap (CC-BY-SA)', max:17}
+  clair: {nom:'Clair', layers:['World_Street_Map'], attr:E},
+  epure: {nom:'Épuré', layers:['Canvas/World_Light_Gray_Base','Canvas/World_Light_Gray_Reference'], attr:E, max:16},
+  nuit: {nom:'Nuit', layers:['Canvas/World_Dark_Gray_Base','Canvas/World_Dark_Gray_Reference'], attr:E, max:16},
+  satellite: {nom:'Satellite', layers:['World_Imagery','Reference/World_Boundaries_and_Places'], attr:E},
+  relief: {nom:'Relief', layers:['World_Topo_Map'], attr:E}
 };
 let tiles;
 function setStyle(id) {
   if (!STYLES[id]) id = 'clair';
   const s = STYLES[id];
   if (tiles) tiles.remove();
-  tiles = L.tileLayer(s.url, {maxZoom:18, maxNativeZoom:s.max || 18, attribution:`${s.attr} · ADSB.lol (ODbL)`}).addTo(map);
+  tiles = L.layerGroup(s.layers.map(n => L.tileLayer(`${esri}/${n}/MapServer/tile/{z}/{y}/{x}`, {maxZoom:18, maxNativeZoom:s.max || 18, attribution:`${s.attr} · ADSB.lol (ODbL)`}))).addTo(map);
   for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.id === id);
   store.set('carte', id);
 }
